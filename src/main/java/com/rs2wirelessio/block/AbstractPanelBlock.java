@@ -27,13 +27,13 @@ public abstract class AbstractPanelBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
     public static final EnumProperty<PanelStatus> STATUS = EnumProperty.create("status", PanelStatus.class);
 
-    // 6 个朝向对应的 3 像素薄面板碰撞箱
-    private static final VoxelShape SHAPE_UP = Block.box(2, 0, 2, 14, 3, 14);
-    private static final VoxelShape SHAPE_DOWN = Block.box(2, 13, 2, 14, 16, 14);
-    private static final VoxelShape SHAPE_SOUTH = Block.box(2, 2, 0, 14, 14, 3);
-    private static final VoxelShape SHAPE_NORTH = Block.box(2, 2, 13, 14, 14, 16);
-    private static final VoxelShape SHAPE_EAST = Block.box(0, 2, 2, 3, 14, 14);
-    private static final VoxelShape SHAPE_WEST = Block.box(13, 2, 2, 16, 14, 14);
+    // 6 个朝向对应的 2 像素超薄贴平面板碰撞箱
+    private static final VoxelShape SHAPE_UP = Block.box(2, 0, 2, 14, 2, 14);
+    private static final VoxelShape SHAPE_DOWN = Block.box(2, 14, 2, 14, 16, 14);
+    private static final VoxelShape SHAPE_SOUTH = Block.box(2, 2, 0, 14, 14, 2);
+    private static final VoxelShape SHAPE_NORTH = Block.box(2, 2, 14, 14, 14, 16);
+    private static final VoxelShape SHAPE_EAST = Block.box(0, 2, 2, 2, 14, 14);
+    private static final VoxelShape SHAPE_WEST = Block.box(14, 2, 2, 16, 14, 14);
 
     protected AbstractPanelBlock(Properties properties) {
         super(properties);
