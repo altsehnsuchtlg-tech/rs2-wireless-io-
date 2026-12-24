@@ -181,8 +181,6 @@ public final class Rs2NetworkBridge {
             return;
         }
 
-        int minKeep = Math.max(0, panel.getMinKeepInRs());
-        int maxTarget = Math.max(0, panel.getMaxInTarget());
         boolean fuzzy = panel.isFuzzy();
 
         int itemBudget = MAX_ITEM_TRANSFER;
@@ -198,13 +196,13 @@ public final class Rs2NetworkBridge {
             Optional<FluidStack> containedFluid = FluidUtil.getFluidContained(filterStack);
             if (containedFluid.isPresent() && !containedFluid.get().isEmpty() && fluidHandler != null && fluidBudget > 0) {
                 FluidStack targetFluid = containedFluid.get();
-                fluidBudget -= exportOneFluid(storage, fluidHandler, targetFluid, fluidBudget, minKeep, maxTarget, fuzzy);
+                fluidBudget -= exportOneFluid(storage, fluidHandler, targetFluid, fluidBudget, fuzzy);
                 continue;
             }
 
             // 否则按普通物品输出
             if (itemHandler != null && itemBudget > 0) {
-                itemBudget -= exportOneItem(storage, itemHandler, filterStack, itemBudget, minKeep, maxTarget, fuzzy);
+                itemBudget -= exportOneItem(storage, itemHandler, filterStack, itemBudget, fuzzy);
             }
         }
     }
@@ -214,59 +212,31 @@ public final class Rs2NetworkBridge {
             IItemHandler target,
             ItemStack filterStack,
             int budget,
-            int minKeep,
-            int maxTarget,
             boolean fuzzy
     ) {
-        // 1. 收集 RS2 中匹配的资源（精确或模糊）并统计全硬盘总存量
         List<ItemResource> matchedResources = new ArrayList<>();
-        long totalInRs = 0;
         if (!fuzzy) {
             ItemResource exact = ItemResource.ofItemStack(filterStack);
-            long count = storage.get(exact);
-            if (count > 0) {
+            if (storage.get(exact) > 0) {
                 matchedResources.add(exact);
-                totalInRs = count;
             }
         } else {
             for (ResourceAmount ra : storage.getAll()) {
                 if (ra.resource() instanceof ItemResource ir && ir.item() == filterStack.getItem() && ra.amount() > 0) {
                     matchedResources.add(ir);
-                    totalInRs += ra.amount();
                 }
             }
         }
-
-        // 防抽空检查 1：RS2 硬盘最少保留
-        long availableFromRs = totalInRs - minKeep;
-        if (availableFromRs <= 0 || matchedResources.isEmpty()) {
+        if (matchedResources.isEmpty()) {
             return 0;
         }
 
-        // 防抽空检查 2：目标容器最多存放
-        long allowedByTarget = Long.MAX_VALUE;
-        if (maxTarget > 0) {
-            long currentInTarget = 0;
-            for (int s = 0; s < target.getSlots(); s++) {
-                ItemStack st = target.getStackInSlot(s);
-                if (!st.isEmpty() && matchesItem(st, filterStack, fuzzy)) {
-                    currentInTarget += st.getCount();
-                }
-            }
-            allowedByTarget = maxTarget - currentInTarget;
-            if (allowedByTarget <= 0) {
-                return 0;
-            }
-        }
-
-        int toTransfer = (int) Math.min(budget, Math.min(availableFromRs, allowedByTarget));
         int moved = 0;
-
         for (ItemResource res : matchedResources) {
-            if (moved >= toTransfer) {
+            if (moved >= budget) {
                 break;
             }
-            int want = toTransfer - moved;
+            int want = budget - moved;
             long simExtracted = storage.extract(res, want, Action.SIMULATE, Actor.EMPTY);
             if (simExtracted <= 0) {
                 continue;
@@ -286,7 +256,6 @@ public final class Rs2NetworkBridge {
             ItemStack realRemainder = insertIntoHandler(target, realStack, false);
             int actuallyInserted = realStack.getCount() - realRemainder.getCount();
             if (!realRemainder.isEmpty()) {
-                // 极端情况回存 RS2，绝不吞物
                 storage.insert(ItemResource.ofItemStack(realRemainder), realRemainder.getCount(), Action.EXECUTE, Actor.EMPTY);
             }
             moved += actuallyInserted;
@@ -299,57 +268,32 @@ public final class Rs2NetworkBridge {
             IFluidHandler target,
             FluidStack filterFluid,
             int budgetMb,
-            int minKeepMb,
-            int maxTargetMb,
             boolean fuzzy
     ) {
         List<FluidResource> matched = new ArrayList<>();
-        long totalInRs = 0;
         if (!fuzzy) {
             FluidResource exact = new FluidResource(filterFluid.getFluid(), filterFluid.getComponentsPatch());
-            long amount = storage.get(exact);
-            if (amount > 0) {
+            if (storage.get(exact) > 0) {
                 matched.add(exact);
-                totalInRs = amount;
             }
         } else {
             Fluid targetType = filterFluid.getFluid();
             for (ResourceAmount ra : storage.getAll()) {
                 if (ra.resource() instanceof FluidResource fr && fr.fluid() == targetType && ra.amount() > 0) {
                     matched.add(fr);
-                    totalInRs += ra.amount();
                 }
             }
         }
-
-        long availableFromRs = totalInRs - minKeepMb;
-        if (availableFromRs <= 0 || matched.isEmpty()) {
+        if (matched.isEmpty()) {
             return 0;
         }
 
-        long allowedByTarget = Long.MAX_VALUE;
-        if (maxTargetMb > 0) {
-            long currentInTarget = 0;
-            for (int t = 0; t < target.getTanks(); t++) {
-                FluidStack ft = target.getFluidInTank(t);
-                if (!ft.isEmpty() && matchesFluid(ft, filterFluid, fuzzy)) {
-                    currentInTarget += ft.getAmount();
-                }
-            }
-            allowedByTarget = maxTargetMb - currentInTarget;
-            if (allowedByTarget <= 0) {
-                return 0;
-            }
-        }
-
-        int toTransfer = (int) Math.min(budgetMb, Math.min(availableFromRs, allowedByTarget));
         int moved = 0;
-
         for (FluidResource res : matched) {
-            if (moved >= toTransfer) {
+            if (moved >= budgetMb) {
                 break;
             }
-            int want = toTransfer - moved;
+            int want = budgetMb - moved;
             long simExtracted = storage.extract(res, want, Action.SIMULATE, Actor.EMPTY);
             if (simExtracted <= 0) {
                 continue;

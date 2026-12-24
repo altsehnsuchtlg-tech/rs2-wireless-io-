@@ -8,7 +8,6 @@ import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -17,18 +16,17 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
-import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * Create（机械动力）风格无线输入 / 输出面板界面：
- * - 上下分离双框：上方黄铜镶边深青灰机械板（194x96），下方独立浅米灰玩家背包托盘（176x88）
- * - 无冗余标题栏，2x9 = 18 格过滤槽与下方 9 列玩家背包垂直像素对齐
- * - 底部全部采用 18x18 纯像素图标按钮 + 悬停中文说明，输出面板采用无多余汉字的双数字框（支持滚轮调数）
+ * Create（机械动力）风格无线输入 / 输出面板界面（极致纯净版）：
+ * - 上下分离双框：上方黄铜镶边深青灰机械板（194x98），下方独立浅米灰玩家背包托盘（176x88）
+ * - 无冗余标题行，无留/限数字框，2x9 = 18 格过滤槽与下方 9 列玩家背包像素级对齐
+ * - 底部纯 18x18 像素图标工具条，图标间距舒展松散（14px 呼吸间隔）
  */
 public class IoPanelScreen extends AbstractContainerScreen<IoPanelMenu> {
     private static final int TOP_W = 194;
-    private static final int TOP_H = 96;
+    private static final int TOP_H = 98;
     private static final int GAP = 5;
     private static final int INV_TRAY_W = 176;
     private static final int INV_TRAY_H = 88;
@@ -40,8 +38,6 @@ public class IoPanelScreen extends AbstractContainerScreen<IoPanelMenu> {
 
     private boolean dropdownOpen = false;
     private EditBox nameBox;
-    private EditBox minKeepBox;
-    private EditBox maxTargetBox;
     private Button channelBtn;
 
     public IoPanelScreen(IoPanelMenu menu, Inventory playerInventory, Component title) {
@@ -60,7 +56,7 @@ public class IoPanelScreen extends AbstractContainerScreen<IoPanelMenu> {
         int x = leftPos;
         int y = topPos;
 
-        // 顶部控制条（紧凑无废标题行）：频道下拉 + 备注名 + 总览
+        // 顶部控制条：频道下拉 + 备注名 + 总览
         channelBtn = addRenderableWidget(Button.builder(getChannelButtonText(), b -> dropdownOpen = !dropdownOpen)
                 .bounds(x + 8, y + 8, 62, 16).build());
 
@@ -76,10 +72,10 @@ public class IoPanelScreen extends AbstractContainerScreen<IoPanelMenu> {
                     ModPayloads.OverviewActionPayload.ACTION_OPEN_OVERVIEW, Level.OVERWORLD, BlockPos.ZERO));
         }).bounds(x + 154, y + 8, 32, 16).build());
 
-        // 底部 Create 风格 18x18 纯图标工具条 (y + 71)
-        int by = y + 71;
+        // 底部舒展松散的 Create 风格 18x18 纯像素图标条 (y + 73，图标间距 14px！)
+        int by = y + 73;
 
-        // 图标 1：红石 / 启停 4 态循环
+        // 图标 1：红石 / 启停 4 态循环 (x + 16)
         addRenderableWidget(new PixelIconButton(
                 x + 16, by,
                 () -> {
@@ -95,9 +91,9 @@ public class IoPanelScreen extends AbstractContainerScreen<IoPanelMenu> {
                 }
         ));
 
-        // 图标 2：精确 / 模糊 NBT 匹配
+        // 图标 2：精确 / 模糊 NBT 匹配 (x + 48，距左侧 14px 舒展间隔)
         addRenderableWidget(new PixelIconButton(
-                x + 37, by,
+                x + 48, by,
                 () -> {
                     fuzzy = !fuzzy;
                     sendUpdate();
@@ -107,9 +103,9 @@ public class IoPanelScreen extends AbstractContainerScreen<IoPanelMenu> {
         ));
 
         if (menu.isImporter()) {
-            // 输入面板图标 3：白 / 黑名单切换
+            // 输入面板图标 3：白 / 黑名单切换 (x + 80，距左侧 14px 舒展间隔)
             addRenderableWidget(new PixelIconButton(
-                    x + 58, by,
+                    x + 80, by,
                     () -> {
                         whitelist = !whitelist;
                         sendUpdate();
@@ -117,24 +113,9 @@ public class IoPanelScreen extends AbstractContainerScreen<IoPanelMenu> {
                     (g, bx, by0) -> drawListModeIcon(g, bx, by0, whitelist),
                     () -> Component.literal(whitelist ? "过滤名单：白名单（仅吸取格子内物品）" : "过滤名单：黑名单（留空则全部吸回）")
             ));
-        } else {
-            // 输出面板：两个干净的纯数字框（不写丑字，悬停显示中文说明，支持鼠标滚轮快速调数！）
-            minKeepBox = new EditBox(font, x + 64, by + 1, 44, 16, Component.literal("硬盘保留"));
-            minKeepBox.setFilter(s -> s.isEmpty() || s.matches("\\d+"));
-            minKeepBox.setMaxLength(7);
-            minKeepBox.setValue(String.valueOf(menu.getMinKeep()));
-            minKeepBox.setResponder(v -> sendUpdate());
-            addRenderableWidget(minKeepBox);
-
-            maxTargetBox = new EditBox(font, x + 112, by + 1, 44, 16, Component.literal("目标上限"));
-            maxTargetBox.setFilter(s -> s.isEmpty() || s.matches("\\d+"));
-            maxTargetBox.setMaxLength(7);
-            maxTargetBox.setValue(String.valueOf(menu.getMaxTarget()));
-            maxTargetBox.setResponder(v -> sendUpdate());
-            addRenderableWidget(maxTargetBox);
         }
 
-        // 右下角：Create 标志性手绘绿勾确认按钮 [✓]
+        // 右下角：Create 标志性手绘绿勾确认按钮 [✓] (x + 160，右对齐过滤槽右沿)
         addRenderableWidget(new PixelIconButton(
                 x + 160, by,
                 () -> {
@@ -155,17 +136,6 @@ public class IoPanelScreen extends AbstractContainerScreen<IoPanelMenu> {
         return Component.literal(label + " ▼");
     }
 
-    private int parseBox(EditBox box) {
-        if (box == null || box.getValue().isBlank()) {
-            return 0;
-        }
-        try {
-            return Math.max(0, Integer.parseInt(box.getValue()));
-        } catch (NumberFormatException e) {
-            return 0;
-        }
-    }
-
     private void sendUpdate() {
         PacketDistributor.sendToServer(new ModPayloads.UpdateIoPanelPayload(
                 selectedChannel,
@@ -174,57 +144,18 @@ public class IoPanelScreen extends AbstractContainerScreen<IoPanelMenu> {
                 redstoneMode.ordinal(),
                 whitelist,
                 fuzzy,
-                parseBox(minKeepBox),
-                parseBox(maxTargetBox)
+                0,
+                0
         ));
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        // 鼠标悬停在两个数字框上时支持 Create 手感滚轮调数（普通±1 / Shift±16 / Ctrl±64）
-        int step = Screen.hasControlDown() ? 64 : (Screen.hasShiftDown() ? 16 : 1);
-        int delta = scrollY > 0 ? step : -step;
-        if (adjustBoxOnScroll(minKeepBox, mouseX, mouseY, delta)) {
-            return true;
-        }
-        if (adjustBoxOnScroll(maxTargetBox, mouseX, mouseY, delta)) {
-            return true;
-        }
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
-    }
-
-    private boolean adjustBoxOnScroll(EditBox box, double mx, double my, int delta) {
-        if (box == null) {
-            return false;
-        }
-        if (mx >= box.getX() && mx <= box.getX() + box.getWidth()
-                && my >= box.getY() && my <= box.getY() + box.getHeight()) {
-            int next = Math.max(0, parseBox(box) + delta);
-            box.setValue(String.valueOf(next));
-            sendUpdate();
-            return true;
-        }
-        return false;
-    }
-
-    @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if ((nameBox != null && nameBox.isFocused())
-                || (minKeepBox != null && minKeepBox.isFocused())
-                || (maxTargetBox != null && maxTargetBox.isFocused())) {
+        if (nameBox != null && nameBox.isFocused()) {
             if (keyCode == 256) {
                 return super.keyPressed(keyCode, scanCode, modifiers);
             }
-            if (nameBox != null && nameBox.isFocused() && nameBox.keyPressed(keyCode, scanCode, modifiers)) {
-                return true;
-            }
-            if (minKeepBox != null && minKeepBox.isFocused() && minKeepBox.keyPressed(keyCode, scanCode, modifiers)) {
-                return true;
-            }
-            if (maxTargetBox != null && maxTargetBox.isFocused() && maxTargetBox.keyPressed(keyCode, scanCode, modifiers)) {
-                return true;
-            }
-            return true;
+            return nameBox.keyPressed(keyCode, scanCode, modifiers) || true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
@@ -258,7 +189,7 @@ public class IoPanelScreen extends AbstractContainerScreen<IoPanelMenu> {
         int x = leftPos;
         int y = topPos;
 
-        // 1. 上方 Create 黄铜镶边深青灰机械操作台（194x96）
+        // 1. 上方 Create 黄铜镶边深青灰机械操作台（194x98）
         drawCreateFrame(g, x, y, TOP_W, TOP_H);
 
         // 2x9 过滤槽深底衬框与 18 个暗槽位
@@ -269,12 +200,6 @@ public class IoPanelScreen extends AbstractContainerScreen<IoPanelMenu> {
             int row = i / 9;
             int col = i % 9;
             drawDarkSlot(g, fx + col * 18, fy + row * 18);
-        }
-
-        // 输出面板两个数字框的黄铜外高亮边（无文字标签，精致清爽）
-        if (!menu.isImporter() && minKeepBox != null && maxTargetBox != null) {
-            drawBrassInputFrame(g, minKeepBox);
-            drawBrassInputFrame(g, maxTargetBox);
         }
 
         // 2. 下方独立浅米灰玩家背包托盘（176x88，间隔 5px 透明带）
@@ -289,14 +214,6 @@ public class IoPanelScreen extends AbstractContainerScreen<IoPanelMenu> {
         for (int col = 0; col < 9; col++) {
             drawLightSlot(g, x + IoPanelMenu.INV_X + col * 18 - 1, y + IoPanelMenu.INV_Y + 58 - 1);
         }
-    }
-
-    private void drawBrassInputFrame(GuiGraphics g, EditBox box) {
-        int bx = box.getX() - 1;
-        int by = box.getY() - 1;
-        int bw = box.getWidth() + 2;
-        int bh = box.getHeight() + 2;
-        g.fill(bx, by, bx + bw, by + bh, 0xFF9C7B3B);
     }
 
     public static void drawCreateFrame(GuiGraphics g, int x, int y, int w, int h) {
@@ -341,7 +258,7 @@ public class IoPanelScreen extends AbstractContainerScreen<IoPanelMenu> {
 
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-        // 去掉冗余标题与“物品栏”文字，保持 Create 极简纯净观感
+        // 保持 Create 极简纯净观感，无冗余标签
     }
 
     @Override
@@ -349,7 +266,6 @@ public class IoPanelScreen extends AbstractContainerScreen<IoPanelMenu> {
         super.render(g, mouseX, mouseY, partialTick);
         renderTooltip(g, mouseX, mouseY);
 
-        // 为图标按钮与无文字数字框渲染清晰的中文悬浮说明
         if (!dropdownOpen) {
             for (var child : children()) {
                 if (child instanceof PixelIconButton pb && pb.isHovered()) {
@@ -357,22 +273,8 @@ public class IoPanelScreen extends AbstractContainerScreen<IoPanelMenu> {
                     break;
                 }
             }
-            if (minKeepBox != null && minKeepBox.isHovered()) {
-                g.renderTooltip(font, List.of(
-                        Component.literal("§eRS2 硬盘最少保留数量"),
-                        Component.literal("§7硬盘低于此值时停止输出（0=不限）"),
-                        Component.literal("§8滚轮微调 · Shift±16 · Ctrl±64")
-                ), java.util.Optional.empty(), mouseX, mouseY);
-            } else if (maxTargetBox != null && maxTargetBox.isHovered()) {
-                g.renderTooltip(font, List.of(
-                        Component.literal("§b目标容器最多存放数量"),
-                        Component.literal("§7目标满此数时停止输出（0=不限）"),
-                        Component.literal("§8滚轮微调 · Shift±16 · Ctrl±64")
-                ), java.util.Optional.empty(), mouseX, mouseY);
-            }
         }
 
-        // 最顶层绘制频道下拉列表
         if (dropdownOpen) {
             g.pose().pushPose();
             g.pose().translate(0, 0, 300);
@@ -400,31 +302,27 @@ public class IoPanelScreen extends AbstractContainerScreen<IoPanelMenu> {
     }
 
     // ============================================================
-    // 精致像素手绘图标（18x18 Create 风格按钮内芯，0 乱码 0 糊字）
+    // 精致像素手绘图标（18x18 Create 风格按钮内芯）
     // ============================================================
 
     private void drawRedstoneIcon(GuiGraphics g, int x, int y, RedstoneMode mode) {
         switch (mode) {
             case IGNORE -> {
-                // 绿色圆点/信号常开标（或淡灰红石环表示忽略红石）
                 g.fill(x + 5, y + 6, x + 13, y + 12, 0xFF4E8C5E);
                 g.fill(x + 6, y + 5, x + 12, y + 13, 0xFF56B870);
                 g.fill(x + 7, y + 7, x + 11, y + 11, 0xFF9AF0AE);
             }
             case HIGH -> {
-                // 亮红石火把（高电平工作）
                 g.fill(x + 8, y + 8, x + 10, y + 15, 0xFF8B6239);
                 g.fill(x + 6, y + 4, x + 12, y + 9, 0xFFD93636);
                 g.fill(x + 7, y + 5, x + 11, y + 8, 0xFFFF7A7A);
             }
             case LOW -> {
-                // 熄灭暗红石火把（低电平工作）
                 g.fill(x + 8, y + 8, x + 10, y + 15, 0xFF8B6239);
                 g.fill(x + 7, y + 5, x + 11, y + 9, 0xFF5C2424);
                 g.fill(x + 8, y + 6, x + 10, y + 8, 0xFF8A3838);
             }
             case DISABLED -> {
-                // 亮黄双竖杠暂停图标（对应黄灯！）
                 g.fill(x + 5, y + 4, x + 8, y + 14, 0xFFF2C94C);
                 g.fill(x + 10, y + 4, x + 13, y + 14, 0xFFF2C94C);
             }
@@ -433,13 +331,11 @@ public class IoPanelScreen extends AbstractContainerScreen<IoPanelMenu> {
 
     private void drawFuzzyIcon(GuiGraphics g, int x, int y, boolean isFuzzy) {
         if (!isFuzzy) {
-            // 精确匹配：精致金锁/靶标
             g.fill(x + 6, y + 4, x + 12, y + 8, 0xFFD6B25E);
             g.fill(x + 7, y + 5, x + 11, y + 8, 0xFF566070);
             g.fill(x + 5, y + 8, x + 13, y + 14, 0xFFE2C06D);
             g.fill(x + 8, y + 10, x + 10, y + 12, 0xFF3B424D);
         } else {
-            // 模糊匹配：天青近似波浪符（≈）
             g.fill(x + 4, y + 6, x + 8, y + 8, 0xFF64C8FF);
             g.fill(x + 8, y + 7, x + 14, y + 9, 0xFF64C8FF);
             g.fill(x + 4, y + 10, x + 8, y + 12, 0xFF64C8FF);
@@ -448,7 +344,6 @@ public class IoPanelScreen extends AbstractContainerScreen<IoPanelMenu> {
     }
 
     private void drawListModeIcon(GuiGraphics g, int x, int y, boolean isWhitelist) {
-        // 小白纸底 + 绿勾（允许列表）或红叉（拒绝列表）
         g.fill(x + 4, y + 3, x + 14, y + 15, 0xFFEAE6DC);
         g.fill(x + 5, y + 5, x + 13, y + 6, 0xFF8C867B);
         if (isWhitelist) {
@@ -466,7 +361,6 @@ public class IoPanelScreen extends AbstractContainerScreen<IoPanelMenu> {
     }
 
     private void drawConfirmIcon(GuiGraphics g, int x, int y) {
-        // 像素手绘清晰白对勾（Create 灵魂绿勾键）
         g.fill(x + 4, y + 9, x + 6, y + 11, 0xFFFFFFFF);
         g.fill(x + 6, y + 11, x + 8, y + 13, 0xFFFFFFFF);
         g.fill(x + 8, y + 9, x + 10, y + 11, 0xFFFFFFFF);

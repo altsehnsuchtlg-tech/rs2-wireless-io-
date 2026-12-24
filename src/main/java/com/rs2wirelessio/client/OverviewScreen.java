@@ -198,11 +198,7 @@ public class OverviewScreen extends AbstractContainerScreen<OverviewMenu> {
                         ? (e.whitelist() ? "白名单为空" : "全部物品/流体")
                         : (e.whitelist() ? "白:" : "黑:") + String.join(",", e.filterPreview());
             } else {
-                String fText = e.filterPreview().isEmpty() ? "未设过滤" : String.join(",", e.filterPreview());
-                String lim = (e.minKeep() > 0 || e.maxTarget() > 0)
-                        ? (" " + e.minKeep() + "/" + e.maxTarget())
-                        : "";
-                sub = fText + lim;
+                sub = e.filterPreview().isEmpty() ? "未设过滤" : String.join(",", e.filterPreview());
             }
             if (sub.length() > 24) {
                 sub = sub.substring(0, 24) + "..";

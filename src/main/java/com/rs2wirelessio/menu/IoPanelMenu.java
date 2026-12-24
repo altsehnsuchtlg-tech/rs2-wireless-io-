@@ -30,11 +30,11 @@ import java.util.List;
  */
 public class IoPanelMenu extends AbstractContainerMenu {
     public static final int FILTER_COUNT = IoPanelBlockEntity.FILTER_SLOTS;
-    // Create 风格上下分离双框坐标（上方 194x96 黄铜面板 + 5px 间隙 + 下方 176x88 独立背包托盘）
+    // Create 风格上下分离双框坐标（上方 194x98 黄铜面板 + 5px 间隙 + 下方 176x88 独立背包托盘）
     public static final int FILTER_X = 17;
     public static final int FILTER_Y = 30;
     public static final int INV_X = 17;
-    public static final int INV_Y = 109;
+    public static final int INV_Y = 111;
 
     @Nullable
     private final IoPanelBlockEntity serverBe;
