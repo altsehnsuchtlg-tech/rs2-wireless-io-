@@ -1,0 +1,17 @@
+{
+  "itemGroup.rs2wirelessio": "RS2 无线输入输出",
+  "block.rs2wirelessio.wireless_host_panel": "无线主站面板",
+  "block.rs2wirelessio.wireless_importer_panel": "无线输入面板",
+  "block.rs2wirelessio.wireless_exporter_panel": "无线输出面板",
+  "screen.rs2wirelessio.overview.title": "无线主站面板总览",
+  "gui.rs2wirelessio.name": "备注名",
+  "gui.rs2wirelessio.overview": "总览",
+  "gui.rs2wirelessio.min_keep": "硬盘最少保留",
+  "gui.rs2wirelessio.max_target": "目标最多存放",
+  "tooltip.rs2wirelessio.preset_channel": "§a已预选频道: %s",
+  "tooltip.rs2wirelessio.shift_bind_hint": "§7潜行+右键主站面板可整叠预填频道",
+  "message.rs2wirelessio.channel_bound": "§a已将面板频道预设为: %s",
+  "message.rs2wirelessio.channel_renamed": "§a频道已更名为: %s",
+  "message.rs2wirelessio.channel_rename_failed": "§c改名失败：频道名不能为空或已被其他主站占用",
+  "message.rs2wirelessio.chunk_unloaded": "§c该面板所在区块未加载，无法远程编辑"
+}

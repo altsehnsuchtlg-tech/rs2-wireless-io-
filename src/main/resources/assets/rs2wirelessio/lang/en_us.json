@@ -1,0 +1,17 @@
+{
+  "itemGroup.rs2wirelessio": "RS2 Wireless I/O",
+  "block.rs2wirelessio.wireless_host_panel": "Wireless Host Panel",
+  "block.rs2wirelessio.wireless_importer_panel": "Wireless Importer Panel",
+  "block.rs2wirelessio.wireless_exporter_panel": "Wireless Exporter Panel",
+  "screen.rs2wirelessio.overview.title": "Wireless Panel Overview",
+  "gui.rs2wirelessio.name": "Label",
+  "gui.rs2wirelessio.overview": "All",
+  "gui.rs2wirelessio.min_keep": "Min Keep in RS",
+  "gui.rs2wirelessio.max_target": "Max in Target",
+  "tooltip.rs2wirelessio.preset_channel": "§aPreset Channel: %s",
+  "tooltip.rs2wirelessio.shift_bind_hint": "§7Shift+Right-Click a Host Panel to preset channel",
+  "message.rs2wirelessio.channel_bound": "§aPreset channel bound: %s",
+  "message.rs2wirelessio.channel_renamed": "§aChannel renamed to: %s",
+  "message.rs2wirelessio.channel_rename_failed": "§cRename failed: empty or already used by another host",
+  "message.rs2wirelessio.chunk_unloaded": "§cTarget panel chunk is not loaded"
+}

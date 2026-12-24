@@ -1,0 +1,73 @@
+{
+  "variants": {
+    "facing=north,status=working": {
+      "model": "rs2wirelessio:block/wireless_importer_panel_working"
+    },
+    "facing=south,status=working": {
+      "model": "rs2wirelessio:block/wireless_importer_panel_working",
+      "y": 180
+    },
+    "facing=east,status=working": {
+      "model": "rs2wirelessio:block/wireless_importer_panel_working",
+      "y": 90
+    },
+    "facing=west,status=working": {
+      "model": "rs2wirelessio:block/wireless_importer_panel_working",
+      "y": 270
+    },
+    "facing=up,status=working": {
+      "model": "rs2wirelessio:block/wireless_importer_panel_working",
+      "x": 270
+    },
+    "facing=down,status=working": {
+      "model": "rs2wirelessio:block/wireless_importer_panel_working",
+      "x": 90
+    },
+    "facing=north,status=paused": {
+      "model": "rs2wirelessio:block/wireless_importer_panel_paused"
+    },
+    "facing=south,status=paused": {
+      "model": "rs2wirelessio:block/wireless_importer_panel_paused",
+      "y": 180
+    },
+    "facing=east,status=paused": {
+      "model": "rs2wirelessio:block/wireless_importer_panel_paused",
+      "y": 90
+    },
+    "facing=west,status=paused": {
+      "model": "rs2wirelessio:block/wireless_importer_panel_paused",
+      "y": 270
+    },
+    "facing=up,status=paused": {
+      "model": "rs2wirelessio:block/wireless_importer_panel_paused",
+      "x": 270
+    },
+    "facing=down,status=paused": {
+      "model": "rs2wirelessio:block/wireless_importer_panel_paused",
+      "x": 90
+    },
+    "facing=north,status=error": {
+      "model": "rs2wirelessio:block/wireless_importer_panel_error"
+    },
+    "facing=south,status=error": {
+      "model": "rs2wirelessio:block/wireless_importer_panel_error",
+      "y": 180
+    },
+    "facing=east,status=error": {
+      "model": "rs2wirelessio:block/wireless_importer_panel_error",
+      "y": 90
+    },
+    "facing=west,status=error": {
+      "model": "rs2wirelessio:block/wireless_importer_panel_error",
+      "y": 270
+    },
+    "facing=up,status=error": {
+      "model": "rs2wirelessio:block/wireless_importer_panel_error",
+      "x": 270
+    },
+    "facing=down,status=error": {
+      "model": "rs2wirelessio:block/wireless_importer_panel_error",
+      "x": 90
+    }
+  }
+}

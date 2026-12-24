@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "rs2wirelessio:wireless_host_panel",
+    "rs2wirelessio:wireless_importer_panel",
+    "rs2wirelessio:wireless_exporter_panel"
+  ]
+}
