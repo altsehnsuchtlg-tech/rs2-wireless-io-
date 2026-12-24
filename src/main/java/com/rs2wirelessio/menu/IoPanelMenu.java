@@ -45,12 +45,9 @@ public class IoPanelMenu extends AbstractContainerMenu {
     // 客户端同步字段
     private String channelName;
     private String customName;
-    private boolean paused;
     private RedstoneMode redstoneMode;
     private boolean whitelist;
     private boolean fuzzy;
-    private int minKeep;
-    private int maxTarget;
     private PanelStatus status;
     private String statusReason;
     private final List<String> availableChannels;
@@ -75,12 +72,9 @@ public class IoPanelMenu extends AbstractContainerMenu {
         this.remoteFromOverview = remoteFromOverview;
         this.channelName = be.getChannelName();
         this.customName = be.getCustomName();
-        this.paused = be.isPaused();
         this.redstoneMode = be.getRedstoneMode();
         this.whitelist = be.isWhitelist();
         this.fuzzy = be.isFuzzy();
-        this.minKeep = be.getMinKeepInRs();
-        this.maxTarget = be.getMaxInTarget();
         this.status = be.getCurrentStatus();
         this.statusReason = be.getStatusReason();
         this.availableChannels = new ArrayList<>(availableChannels);
@@ -101,12 +95,9 @@ public class IoPanelMenu extends AbstractContainerMenu {
         boolean remote = buf.readBoolean();
         String ch = buf.readUtf(64);
         String name = buf.readUtf(64);
-        boolean paused = buf.readBoolean();
         RedstoneMode rs = RedstoneMode.byOrdinal(buf.readInt());
         boolean wl = buf.readBoolean();
         boolean fuzzy = buf.readBoolean();
-        int minKeep = buf.readInt();
-        int maxTarget = buf.readInt();
         PanelStatus st = PanelStatus.byOrdinal(buf.readInt());
         String reason = buf.readUtf(64);
         int chSize = buf.readVarInt();
@@ -119,7 +110,7 @@ public class IoPanelMenu extends AbstractContainerMenu {
             filters.add(ItemStack.OPTIONAL_STREAM_CODEC.decode(buf));
         }
         return new IoPanelMenu(containerId, playerInv, GlobalPos.of(dim, pos), importer, remote,
-                ch, name, paused, rs, wl, fuzzy, minKeep, maxTarget, st, reason, channels, filters);
+                ch, name, rs, wl, fuzzy, st, reason, channels, filters);
     }
 
     private IoPanelMenu(
@@ -130,12 +121,9 @@ public class IoPanelMenu extends AbstractContainerMenu {
             boolean remoteFromOverview,
             String channelName,
             String customName,
-            boolean paused,
             RedstoneMode redstoneMode,
             boolean whitelist,
             boolean fuzzy,
-            int minKeep,
-            int maxTarget,
             PanelStatus status,
             String statusReason,
             List<String> availableChannels,
@@ -148,12 +136,9 @@ public class IoPanelMenu extends AbstractContainerMenu {
         this.remoteFromOverview = remoteFromOverview;
         this.channelName = channelName;
         this.customName = customName;
-        this.paused = paused;
         this.redstoneMode = redstoneMode;
         this.whitelist = whitelist;
         this.fuzzy = fuzzy;
-        this.minKeep = minKeep;
-        this.maxTarget = maxTarget;
         this.status = status;
         this.statusReason = statusReason;
         this.availableChannels = new ArrayList<>(availableChannels);
@@ -176,12 +161,9 @@ public class IoPanelMenu extends AbstractContainerMenu {
         buf.writeBoolean(remote);
         buf.writeUtf(be.getChannelName(), 64);
         buf.writeUtf(be.getCustomName(), 64);
-        buf.writeBoolean(be.isPaused());
         buf.writeInt(be.getRedstoneMode().ordinal());
         buf.writeBoolean(be.isWhitelist());
         buf.writeBoolean(be.isFuzzy());
-        buf.writeInt(be.getMinKeepInRs());
-        buf.writeInt(be.getMaxInTarget());
         buf.writeInt(be.getCurrentStatus().ordinal());
         buf.writeUtf(be.getStatusReason(), 64);
         buf.writeVarInt(channels.size());
@@ -282,21 +264,15 @@ public class IoPanelMenu extends AbstractContainerMenu {
     public void applyClientUpdate(
             String channelName,
             String customName,
-            boolean paused,
             RedstoneMode redstoneMode,
             boolean whitelist,
-            boolean fuzzy,
-            int minKeep,
-            int maxTarget
+            boolean fuzzy
     ) {
         this.channelName = channelName;
         this.customName = customName;
         this.redstoneMode = redstoneMode;
-        this.paused = (redstoneMode == RedstoneMode.DISABLED);
         this.whitelist = whitelist;
         this.fuzzy = fuzzy;
-        this.minKeep = Math.max(0, minKeep);
-        this.maxTarget = Math.max(0, maxTarget);
 
         if (serverBe != null) {
             serverBe.setChannelName(this.channelName);
@@ -304,10 +280,20 @@ public class IoPanelMenu extends AbstractContainerMenu {
             serverBe.setRedstoneMode(this.redstoneMode);
             serverBe.setWhitelist(this.whitelist);
             serverBe.setFuzzy(this.fuzzy);
-            serverBe.setMinKeepInRs(this.minKeep);
-            serverBe.setMaxInTarget(this.maxTarget);
             if (serverBe.getLevel() instanceof ServerLevel sl) {
                 serverBe.forceSyncRegistry(sl);
+            }
+        }
+    }
+
+    public void clearAllFilters() {
+        for (int i = 0; i < FILTER_COUNT; i++) {
+            ghostContainer.setItem(i, ItemStack.EMPTY);
+        }
+        if (serverBe != null) {
+            serverBe.clearFilters();
+            if (serverBe.getLevel() instanceof ServerLevel sl) {
+                serverBe.syncToRegistry(sl);
             }
         }
     }
@@ -333,10 +319,6 @@ public class IoPanelMenu extends AbstractContainerMenu {
         return customName;
     }
 
-    public boolean isPaused() {
-        return paused;
-    }
-
     public RedstoneMode getRedstoneMode() {
         return redstoneMode;
     }
@@ -347,14 +329,6 @@ public class IoPanelMenu extends AbstractContainerMenu {
 
     public boolean isFuzzy() {
         return fuzzy;
-    }
-
-    public int getMinKeep() {
-        return minKeep;
-    }
-
-    public int getMaxTarget() {
-        return maxTarget;
     }
 
     public PanelStatus getStatus() {

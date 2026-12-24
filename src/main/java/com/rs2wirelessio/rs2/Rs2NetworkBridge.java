@@ -166,7 +166,7 @@ public final class Rs2NetworkBridge {
     }
 
     /**
-     * 无线输出：按过滤槽与防抽空双保险（硬盘最少保留 + 目标最多存放）把 RS2 资源发往目标容器/储罐
+     * 无线输出：支持白名单（默认，按过滤槽推送）与黑名单（导出 RS2 中除黑名单外的全部物品/流体）
      */
     public static void performExport(
             StorageNetworkComponent storage,
@@ -182,27 +182,48 @@ public final class Rs2NetworkBridge {
         }
 
         boolean fuzzy = panel.isFuzzy();
-
         int itemBudget = MAX_ITEM_TRANSFER;
         int fluidBudget = MAX_FLUID_TRANSFER;
 
-        for (int i = 0; i < IoPanelBlockEntity.FILTER_SLOTS; i++) {
-            ItemStack filterStack = panel.getFilter(i);
-            if (filterStack.isEmpty()) {
-                continue;
+        if (panel.isWhitelist()) {
+            // 白名单模式（默认，留空什么都不发，防误倒空）
+            for (int i = 0; i < IoPanelBlockEntity.FILTER_SLOTS; i++) {
+                ItemStack filterStack = panel.getFilter(i);
+                if (filterStack.isEmpty()) {
+                    continue;
+                }
+                Optional<FluidStack> containedFluid = FluidUtil.getFluidContained(filterStack);
+                if (containedFluid.isPresent() && !containedFluid.get().isEmpty() && fluidHandler != null && fluidBudget > 0) {
+                    fluidBudget -= exportOneFluid(storage, fluidHandler, containedFluid.get(), fluidBudget, fuzzy);
+                    continue;
+                }
+                if (itemHandler != null && itemBudget > 0) {
+                    itemBudget -= exportOneItem(storage, itemHandler, filterStack, itemBudget, fuzzy);
+                }
             }
-
-            // 如果过滤格里是装满流体的桶/容器且目标具备流体能力，则按流体输出
-            Optional<FluidStack> containedFluid = FluidUtil.getFluidContained(filterStack);
-            if (containedFluid.isPresent() && !containedFluid.get().isEmpty() && fluidHandler != null && fluidBudget > 0) {
-                FluidStack targetFluid = containedFluid.get();
-                fluidBudget -= exportOneFluid(storage, fluidHandler, targetFluid, fluidBudget, fuzzy);
-                continue;
-            }
-
-            // 否则按普通物品输出
-            if (itemHandler != null && itemBudget > 0) {
-                itemBudget -= exportOneItem(storage, itemHandler, filterStack, itemBudget, fuzzy);
+        } else {
+            // 黑名单模式（与输入面板对称：导出 RS2 中未命中黑名单的物品/流体）
+            List<ResourceAmount> snapshot = new ArrayList<>(storage.getAll());
+            for (ResourceAmount ra : snapshot) {
+                if (ra.amount() <= 0) {
+                    continue;
+                }
+                if (ra.resource() instanceof ItemResource ir && itemHandler != null && itemBudget > 0) {
+                    ItemStack probe = ir.toItemStack(1);
+                    if (!panel.matchesItemFilter(probe)) {
+                        continue;
+                    }
+                    itemBudget -= transferSingleItemResource(storage, itemHandler, ir, itemBudget);
+                } else if (ra.resource() instanceof FluidResource fr && fluidHandler != null && fluidBudget > 0) {
+                    FluidStack probe = new FluidStack(fr.fluid().builtInRegistryHolder(), 1, fr.components());
+                    if (!panel.matchesFluidFilter(probe)) {
+                        continue;
+                    }
+                    fluidBudget -= transferSingleFluidResource(storage, fluidHandler, fr, fluidBudget);
+                }
+                if (itemBudget <= 0 && fluidBudget <= 0) {
+                    break;
+                }
             }
         }
     }
@@ -227,40 +248,43 @@ public final class Rs2NetworkBridge {
                 }
             }
         }
-        if (matchedResources.isEmpty()) {
-            return 0;
-        }
-
         int moved = 0;
         for (ItemResource res : matchedResources) {
             if (moved >= budget) {
                 break;
             }
-            int want = budget - moved;
-            long simExtracted = storage.extract(res, want, Action.SIMULATE, Actor.EMPTY);
-            if (simExtracted <= 0) {
-                continue;
-            }
-            ItemStack stackToInsert = res.toItemStack(simExtracted);
-            ItemStack simRemainder = insertIntoHandler(target, stackToInsert, true);
-            int canAccept = stackToInsert.getCount() - simRemainder.getCount();
-            if (canAccept <= 0) {
-                continue;
-            }
-
-            long realExtracted = storage.extract(res, canAccept, Action.EXECUTE, Actor.EMPTY);
-            if (realExtracted <= 0) {
-                continue;
-            }
-            ItemStack realStack = res.toItemStack(realExtracted);
-            ItemStack realRemainder = insertIntoHandler(target, realStack, false);
-            int actuallyInserted = realStack.getCount() - realRemainder.getCount();
-            if (!realRemainder.isEmpty()) {
-                storage.insert(ItemResource.ofItemStack(realRemainder), realRemainder.getCount(), Action.EXECUTE, Actor.EMPTY);
-            }
-            moved += actuallyInserted;
+            moved += transferSingleItemResource(storage, target, res, budget - moved);
         }
         return moved;
+    }
+
+    private static int transferSingleItemResource(
+            StorageNetworkComponent storage,
+            IItemHandler target,
+            ItemResource res,
+            int want
+    ) {
+        long simExtracted = storage.extract(res, want, Action.SIMULATE, Actor.EMPTY);
+        if (simExtracted <= 0) {
+            return 0;
+        }
+        ItemStack stackToInsert = res.toItemStack(simExtracted);
+        ItemStack simRemainder = insertIntoHandler(target, stackToInsert, true);
+        int canAccept = stackToInsert.getCount() - simRemainder.getCount();
+        if (canAccept <= 0) {
+            return 0;
+        }
+        long realExtracted = storage.extract(res, canAccept, Action.EXECUTE, Actor.EMPTY);
+        if (realExtracted <= 0) {
+            return 0;
+        }
+        ItemStack realStack = res.toItemStack(realExtracted);
+        ItemStack realRemainder = insertIntoHandler(target, realStack, false);
+        int actuallyInserted = realStack.getCount() - realRemainder.getCount();
+        if (!realRemainder.isEmpty()) {
+            storage.insert(ItemResource.ofItemStack(realRemainder), realRemainder.getCount(), Action.EXECUTE, Actor.EMPTY);
+        }
+        return actuallyInserted;
     }
 
     private static int exportOneFluid(
@@ -284,38 +308,42 @@ public final class Rs2NetworkBridge {
                 }
             }
         }
-        if (matched.isEmpty()) {
-            return 0;
-        }
-
         int moved = 0;
         for (FluidResource res : matched) {
             if (moved >= budgetMb) {
                 break;
             }
-            int want = budgetMb - moved;
-            long simExtracted = storage.extract(res, want, Action.SIMULATE, Actor.EMPTY);
-            if (simExtracted <= 0) {
-                continue;
-            }
-            FluidStack fluidStack = new FluidStack(res.fluid().builtInRegistryHolder(), (int) simExtracted, res.components());
-            int canFill = target.fill(fluidStack, IFluidHandler.FluidAction.SIMULATE);
-            if (canFill <= 0) {
-                continue;
-            }
-            long realExtracted = storage.extract(res, canFill, Action.EXECUTE, Actor.EMPTY);
-            if (realExtracted <= 0) {
-                continue;
-            }
-            FluidStack realFluid = new FluidStack(res.fluid().builtInRegistryHolder(), (int) realExtracted, res.components());
-            int filled = target.fill(realFluid, IFluidHandler.FluidAction.EXECUTE);
-            int leftover = (int) realExtracted - filled;
-            if (leftover > 0) {
-                storage.insert(res, leftover, Action.EXECUTE, Actor.EMPTY);
-            }
-            moved += filled;
+            moved += transferSingleFluidResource(storage, target, res, budgetMb - moved);
         }
         return moved;
+    }
+
+    private static int transferSingleFluidResource(
+            StorageNetworkComponent storage,
+            IFluidHandler target,
+            FluidResource res,
+            int wantMb
+    ) {
+        long simExtracted = storage.extract(res, wantMb, Action.SIMULATE, Actor.EMPTY);
+        if (simExtracted <= 0) {
+            return 0;
+        }
+        FluidStack fluidStack = new FluidStack(res.fluid().builtInRegistryHolder(), (int) simExtracted, res.components());
+        int canFill = target.fill(fluidStack, IFluidHandler.FluidAction.SIMULATE);
+        if (canFill <= 0) {
+            return 0;
+        }
+        long realExtracted = storage.extract(res, canFill, Action.EXECUTE, Actor.EMPTY);
+        if (realExtracted <= 0) {
+            return 0;
+        }
+        FluidStack realFluid = new FluidStack(res.fluid().builtInRegistryHolder(), (int) realExtracted, res.components());
+        int filled = target.fill(realFluid, IFluidHandler.FluidAction.EXECUTE);
+        int leftover = (int) realExtracted - filled;
+        if (leftover > 0) {
+            storage.insert(res, leftover, Action.EXECUTE, Actor.EMPTY);
+        }
+        return filled;
     }
 
     private static ItemStack insertIntoHandler(IItemHandler handler, ItemStack stack, boolean simulate) {

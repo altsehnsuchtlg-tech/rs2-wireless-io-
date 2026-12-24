@@ -45,10 +45,8 @@ public class IoPanelBlockEntity extends BlockEntity implements MenuProvider {
     private String channelName = "";
     private String customName = "";
     private RedstoneMode redstoneMode = RedstoneMode.IGNORE;
-    private boolean whitelist = false; // 仅输入面板生效（默认 false=黑名单，留空即全部吸回）
+    private boolean whitelist; // 输入默认 false(黑名单留空全吸)，输出默认 true(白名单留空防误倒空)
     private boolean fuzzy = false;
-    private int minKeepInRs = 0;       // 输出面板防抽空：RS2 硬盘最少保留
-    private int maxInTarget = 0;       // 输出面板防塞爆：目标容器最多存放（0=不限）
     private final NonNullList<ItemStack> filters = NonNullList.withSize(FILTER_SLOTS, ItemStack.EMPTY);
 
     private PanelStatus currentStatus = PanelStatus.ERROR;
@@ -57,6 +55,7 @@ public class IoPanelBlockEntity extends BlockEntity implements MenuProvider {
 
     public IoPanelBlockEntity(BlockPos pos, BlockState state) {
         super(ModRegistries.IO_PANEL_BE.get(), pos, state);
+        this.whitelist = !(state.getBlock() instanceof IoPanelBlock b && b.isImporter());
     }
 
     public boolean isImporter() {
@@ -78,15 +77,6 @@ public class IoPanelBlockEntity extends BlockEntity implements MenuProvider {
 
     public void setCustomName(String customName) {
         this.customName = customName == null ? "" : customName.trim();
-        setChanged();
-    }
-
-    public boolean isPaused() {
-        return redstoneMode == RedstoneMode.DISABLED;
-    }
-
-    public void setPaused(boolean paused) {
-        this.redstoneMode = paused ? RedstoneMode.DISABLED : RedstoneMode.IGNORE;
         setChanged();
     }
 
@@ -117,21 +107,10 @@ public class IoPanelBlockEntity extends BlockEntity implements MenuProvider {
         setChanged();
     }
 
-    public int getMinKeepInRs() {
-        return minKeepInRs;
-    }
-
-    public void setMinKeepInRs(int minKeepInRs) {
-        this.minKeepInRs = Math.max(0, minKeepInRs);
-        setChanged();
-    }
-
-    public int getMaxInTarget() {
-        return maxInTarget;
-    }
-
-    public void setMaxInTarget(int maxInTarget) {
-        this.maxInTarget = Math.max(0, maxInTarget);
+    public void clearFilters() {
+        for (int i = 0; i < FILTER_SLOTS; i++) {
+            filters.set(i, ItemStack.EMPTY);
+        }
         setChanged();
     }
 
@@ -217,14 +196,11 @@ public class IoPanelBlockEntity extends BlockEntity implements MenuProvider {
         PanelStatus nextStatus;
         String nextReason;
 
-        // 1. 优先判断禁用暂停与红石模式
+        // 1. 优先判断红石信号停止（亮黄灯）
         boolean hasRedstone = sl.hasNeighborSignal(pos);
-        if (redstoneMode == RedstoneMode.DISABLED) {
+        if (!redstoneMode.isActive(hasRedstone)) {
             nextStatus = PanelStatus.PAUSED;
-            nextReason = "已暂停";
-        } else if (!redstoneMode.isActive(hasRedstone)) {
-            nextStatus = PanelStatus.PAUSED;
-            nextReason = "红石暂停";
+            nextReason = "红石信号停止";
         } else if (channelName.isBlank()) {
             nextStatus = PanelStatus.ERROR;
             nextReason = "未选择频道";
@@ -297,10 +273,10 @@ public class IoPanelBlockEntity extends BlockEntity implements MenuProvider {
                 nameToShow,
                 currentStatus,
                 statusReason,
-                isPaused(),
+                currentStatus == PanelStatus.PAUSED,
                 whitelist,
-                minKeepInRs,
-                maxInTarget,
+                0,
+                0,
                 preview
         );
         WirelessRegistryData.get(sl.getServer()).updatePanel(entry);
@@ -356,8 +332,6 @@ public class IoPanelBlockEntity extends BlockEntity implements MenuProvider {
         tag.putInt("redstoneMode", redstoneMode.ordinal());
         tag.putBoolean("whitelist", whitelist);
         tag.putBoolean("fuzzy", fuzzy);
-        tag.putInt("minKeep", minKeepInRs);
-        tag.putInt("maxTarget", maxInTarget);
         ContainerHelper.saveAllItems(tag, filters, registries);
     }
 
@@ -367,13 +341,10 @@ public class IoPanelBlockEntity extends BlockEntity implements MenuProvider {
         this.channelName = tag.getString("channelName");
         this.customName = tag.getString("customName");
         this.redstoneMode = RedstoneMode.byOrdinal(tag.getInt("redstoneMode"));
-        if (tag.getBoolean("paused")) {
-            this.redstoneMode = RedstoneMode.DISABLED;
+        if (tag.contains("whitelist")) {
+            this.whitelist = tag.getBoolean("whitelist");
         }
-        this.whitelist = tag.getBoolean("whitelist");
         this.fuzzy = tag.getBoolean("fuzzy");
-        this.minKeepInRs = tag.getInt("minKeep");
-        this.maxInTarget = tag.getInt("maxTarget");
         for (int i = 0; i < FILTER_SLOTS; i++) {
             filters.set(i, ItemStack.EMPTY);
         }
