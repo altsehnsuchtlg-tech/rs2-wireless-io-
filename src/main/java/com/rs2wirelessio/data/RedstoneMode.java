@@ -1,12 +1,17 @@
 package com.rs2wirelessio.data;
 
 /**
- * 面板红石控制模式（对齐 RS2 原生逻辑）
+ * 面板红石与启停 4 态控制（将“手动暂停”直接整合进红石图标，界面更极简）：
+ * - IGNORE:   忽略红石（常开运行）
+ * - HIGH:     收到红石信号时运行
+ * - LOW:      无红石信号时运行
+ * - DISABLED: 手动暂停 / 禁用（面板亮黄灯）
  */
 public enum RedstoneMode {
-    IGNORE, // 忽略红石信号
-    HIGH,   // 收到红石信号时运行
-    LOW;    // 无红石信号时运行
+    IGNORE,
+    HIGH,
+    LOW,
+    DISABLED;
 
     public RedstoneMode next() {
         RedstoneMode[] vals = values();
@@ -18,6 +23,7 @@ public enum RedstoneMode {
             case IGNORE -> true;
             case HIGH -> hasSignal;
             case LOW -> !hasSignal;
+            case DISABLED -> false;
         };
     }
 

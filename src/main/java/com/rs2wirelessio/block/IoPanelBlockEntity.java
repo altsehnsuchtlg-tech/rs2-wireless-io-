@@ -40,11 +40,10 @@ import java.util.Optional;
  * - 每 5 tick（0.25s）向 RS2 网络搬运最多 64 物品 / 4000mB 流体，自动维护绿/黄/红三色状态灯
  */
 public class IoPanelBlockEntity extends BlockEntity implements MenuProvider {
-    public static final int FILTER_SLOTS = 9;
+    public static final int FILTER_SLOTS = 18;
 
     private String channelName = "";
     private String customName = "";
-    private boolean paused = false;
     private RedstoneMode redstoneMode = RedstoneMode.IGNORE;
     private boolean whitelist = false; // 仅输入面板生效（默认 false=黑名单，留空即全部吸回）
     private boolean fuzzy = false;
@@ -83,11 +82,11 @@ public class IoPanelBlockEntity extends BlockEntity implements MenuProvider {
     }
 
     public boolean isPaused() {
-        return paused;
+        return redstoneMode == RedstoneMode.DISABLED;
     }
 
     public void setPaused(boolean paused) {
-        this.paused = paused;
+        this.redstoneMode = paused ? RedstoneMode.DISABLED : RedstoneMode.IGNORE;
         setChanged();
     }
 
@@ -218,11 +217,11 @@ public class IoPanelBlockEntity extends BlockEntity implements MenuProvider {
         PanelStatus nextStatus;
         String nextReason;
 
-        // 1. 优先判断暂停与红石
+        // 1. 优先判断禁用暂停与红石模式
         boolean hasRedstone = sl.hasNeighborSignal(pos);
-        if (paused) {
+        if (redstoneMode == RedstoneMode.DISABLED) {
             nextStatus = PanelStatus.PAUSED;
-            nextReason = "手动暂停";
+            nextReason = "已暂停";
         } else if (!redstoneMode.isActive(hasRedstone)) {
             nextStatus = PanelStatus.PAUSED;
             nextReason = "红石暂停";
@@ -298,7 +297,7 @@ public class IoPanelBlockEntity extends BlockEntity implements MenuProvider {
                 nameToShow,
                 currentStatus,
                 statusReason,
-                paused,
+                isPaused(),
                 whitelist,
                 minKeepInRs,
                 maxInTarget,
@@ -354,7 +353,6 @@ public class IoPanelBlockEntity extends BlockEntity implements MenuProvider {
         super.saveAdditional(tag, registries);
         tag.putString("channelName", channelName);
         tag.putString("customName", customName);
-        tag.putBoolean("paused", paused);
         tag.putInt("redstoneMode", redstoneMode.ordinal());
         tag.putBoolean("whitelist", whitelist);
         tag.putBoolean("fuzzy", fuzzy);
@@ -368,8 +366,10 @@ public class IoPanelBlockEntity extends BlockEntity implements MenuProvider {
         super.loadAdditional(tag, registries);
         this.channelName = tag.getString("channelName");
         this.customName = tag.getString("customName");
-        this.paused = tag.getBoolean("paused");
         this.redstoneMode = RedstoneMode.byOrdinal(tag.getInt("redstoneMode"));
+        if (tag.getBoolean("paused")) {
+            this.redstoneMode = RedstoneMode.DISABLED;
+        }
         this.whitelist = tag.getBoolean("whitelist");
         this.fuzzy = tag.getBoolean("fuzzy");
         this.minKeepInRs = tag.getInt("minKeep");

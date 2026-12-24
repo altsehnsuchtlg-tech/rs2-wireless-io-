@@ -30,11 +30,11 @@ import java.util.List;
  */
 public class IoPanelMenu extends AbstractContainerMenu {
     public static final int FILTER_COUNT = IoPanelBlockEntity.FILTER_SLOTS;
-    // 过滤槽与玩家背包坐标（匹配 IoPanelScreen 236x188 界面）
-    public static final int FILTER_X = 56;
-    public static final int FILTER_Y = 48;
-    public static final int INV_X = 38;
-    public static final int INV_Y = 104;
+    // Create 风格上下分离双框坐标（上方 194x96 黄铜面板 + 5px 间隙 + 下方 176x88 独立背包托盘）
+    public static final int FILTER_X = 17;
+    public static final int FILTER_Y = 30;
+    public static final int INV_X = 17;
+    public static final int INV_Y = 109;
 
     @Nullable
     private final IoPanelBlockEntity serverBe;
@@ -194,16 +194,14 @@ public class IoPanelMenu extends AbstractContainerMenu {
     }
 
     private void setupSlots(Inventory playerInv) {
-        // 9 格幽灵过滤槽（上排 5 格，下排 4 格，美观居中）
+        // 18 格（2x9）幽灵过滤槽，与下方 9 列玩家背包像素级垂直居中对齐
         for (int i = 0; i < FILTER_COUNT; i++) {
-            int row = i / 5;
-            int col = i % 5;
-            int x = FILTER_X + col * 18 + (row == 1 ? 9 : 0);
-            int y = FILTER_Y + row * 18;
-            addSlot(new GhostFilterSlot(ghostContainer, i, x, y));
+            int row = i / 9;
+            int col = i % 9;
+            addSlot(new GhostFilterSlot(ghostContainer, i, FILTER_X + col * 18, FILTER_Y + row * 18));
         }
 
-        // 玩家背包 3x9
+        // 玩家背包 3x9（位于下方独立浅米灰托盘内）
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
                 addSlot(new Slot(playerInv, col + row * 9 + 9, INV_X + col * 18, INV_Y + row * 18));
@@ -293,8 +291,8 @@ public class IoPanelMenu extends AbstractContainerMenu {
     ) {
         this.channelName = channelName;
         this.customName = customName;
-        this.paused = paused;
         this.redstoneMode = redstoneMode;
+        this.paused = (redstoneMode == RedstoneMode.DISABLED);
         this.whitelist = whitelist;
         this.fuzzy = fuzzy;
         this.minKeep = Math.max(0, minKeep);
@@ -303,7 +301,6 @@ public class IoPanelMenu extends AbstractContainerMenu {
         if (serverBe != null) {
             serverBe.setChannelName(this.channelName);
             serverBe.setCustomName(this.customName);
-            serverBe.setPaused(this.paused);
             serverBe.setRedstoneMode(this.redstoneMode);
             serverBe.setWhitelist(this.whitelist);
             serverBe.setFuzzy(this.fuzzy);
