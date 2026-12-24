@@ -56,21 +56,15 @@ public class IoPanelScreen extends AbstractContainerScreen<IoPanelMenu> {
         int x = leftPos;
         int y = topPos;
 
-        // 顶部控制条：频道下拉 + 备注名 + 总览
+        // 顶部控制条（左右严格对齐下方 2x9 过滤槽 x+16..x+178）：频道下拉 + 备注名
         channelBtn = addRenderableWidget(Button.builder(getChannelButtonText(), b -> dropdownOpen = !dropdownOpen)
-                .bounds(x + 8, y + 8, 62, 16).build());
+                .bounds(x + 16, y + 8, 72, 16).build());
 
-        nameBox = new EditBox(font, x + 74, y + 8, 76, 16, Component.literal("备注名"));
+        nameBox = new EditBox(font, x + 92, y + 8, 86, 16, Component.literal("备注名"));
         nameBox.setMaxLength(32);
         nameBox.setValue(menu.getCustomName());
         nameBox.setResponder(v -> sendUpdate());
         addRenderableWidget(nameBox);
-
-        addRenderableWidget(Button.builder(Component.literal("总览"), b -> {
-            sendUpdate();
-            PacketDistributor.sendToServer(new ModPayloads.OverviewActionPayload(
-                    ModPayloads.OverviewActionPayload.ACTION_OPEN_OVERVIEW, Level.OVERWORLD, BlockPos.ZERO));
-        }).bounds(x + 154, y + 8, 32, 16).build());
 
         // 底部舒展松散的 Create 风格 18x18 纯像素图标条 (y + 73，图标间距 14px！)
         int by = y + 73;
@@ -129,9 +123,9 @@ public class IoPanelScreen extends AbstractContainerScreen<IoPanelMenu> {
     }
 
     private Component getChannelButtonText() {
-        String label = selectedChannel.isBlank() ? "选频道" : selectedChannel;
-        if (label.length() > 5) {
-            label = label.substring(0, 5) + "..";
+        String label = selectedChannel.isBlank() ? "选择频道" : selectedChannel;
+        if (label.length() > 6) {
+            label = label.substring(0, 6) + "..";
         }
         return Component.literal(label + " ▼");
     }
@@ -164,9 +158,9 @@ public class IoPanelScreen extends AbstractContainerScreen<IoPanelMenu> {
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (dropdownOpen) {
             List<String> channels = menu.getAvailableChannels();
-            int dx = leftPos + 8;
+            int dx = leftPos + 16;
             int dy = topPos + 25;
-            int dw = 78;
+            int dw = 72;
             int itemH = 15;
             if (!channels.isEmpty() && mouseX >= dx && mouseX <= dx + dw
                     && mouseY >= dy && mouseY <= dy + channels.size() * itemH) {
@@ -279,9 +273,9 @@ public class IoPanelScreen extends AbstractContainerScreen<IoPanelMenu> {
             g.pose().pushPose();
             g.pose().translate(0, 0, 300);
             List<String> channels = menu.getAvailableChannels();
-            int dx = leftPos + 8;
+            int dx = leftPos + 16;
             int dy = topPos + 25;
-            int dw = 78;
+            int dw = 72;
             int itemH = 15;
             if (channels.isEmpty()) {
                 g.fill(dx - 1, dy - 1, dx + dw + 1, dy + itemH + 1, 0xFF7A5E2B);
